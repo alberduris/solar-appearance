@@ -190,10 +190,15 @@ def write_and_reload_plist(sunrise, sunset):
         plistlib.dump(new_plist, f)
 
     uid = os.getuid()
-    subprocess.run(["launchctl", "bootout", f"gui/{uid}", str(PLIST_FILE)],
-                   capture_output=True)
-    subprocess.run(["launchctl", "bootstrap", f"gui/{uid}", str(PLIST_FILE)],
-                   capture_output=True)
+    # Reload asynchronously so the current process exits before bootout kills it
+    subprocess.Popen(
+        f'sleep 2 && launchctl bootout gui/{uid} "{PLIST_FILE}" 2>/dev/null; '
+        f'launchctl bootstrap gui/{uid} "{PLIST_FILE}"',
+        shell=True,
+        start_new_session=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
     log(f"Reloaded agent: Light at {sunrise:%H:%M}, Dark at {sunset:%H:%M}")
     return True
